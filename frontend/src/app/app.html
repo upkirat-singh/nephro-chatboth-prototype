@@ -1,0 +1,252 @@
+<!-- ========================================== -->
+<!-- FLOATING CHATBOT WIDGET SECTION            -->
+<!-- ========================================== -->
+
+<!-- Floating Chat Launcher Button -->
+<button class="chat-launcher" [class.active]="isOpen()" (click)="toggleChat()" id="btn-chatbot-launcher"
+  aria-label="Open Chatbot Support">
+  <span class="launcher-icon" *ngIf="!isOpen()">💬</span>
+  <span class="launcher-icon" id="launcher-icon-isopen" *ngIf="isOpen()">❌</span>
+  <span class="notification-badge" *ngIf="!isOpen()">1</span>
+</button>
+
+<!-- Chat Widget Window -->
+<div class="chat-widget" [class.open]="isOpen()">
+  <!-- Widget Header -->
+  <div class="chat-header">
+    <div class="header-info">
+      <div class="avatar-container">
+        <span class="bot-avatar"> 🦋 </span>
+        <span class="online-indicator"></span>
+      </div>
+      <div class="header-text">
+        <h3>NephroPlus Help Desk</h3>
+        <span class="status-subtitle">Need assistance? We are here for you.</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" id="restart-chat" (click)="restartChat()" title="Restart chat" aria-label="Restart chat">
+        ⟲
+      </button>
+      <button class="btn-icon" id="close-chat" (click)="toggleChat()" title="Close chat"
+        aria-label="Close chat">×</button>
+    </div>
+  </div>
+
+  <!-- Messages scrollable area -->
+  <div class="chat-body" #messageContainer>
+    <!-- Loop through all messages -->
+    <div class="message-wrapper" *ngFor="let msg of messages()" [class.user-msg]="msg.sender === 'user'"
+      [class.bot-msg]="msg.sender === 'bot'">
+      <div class="msg-bubble" [class.card-bubble]="msg.type !== 'text'">
+        <!-- Message text -->
+        <p class="bubble-text" [innerHTML]="msg.text"></p>
+        <span class="msg-time">{{ msg.timestamp | date:'shortTime' }}</span>
+
+        <!-- Render Rich Content Types -->
+
+        <!-- 1. Services list inside bubble -->
+        <div class="rich-content services-list" *ngIf="msg.type === 'services'">
+          <div class="service-card" *ngFor="let s of msg.data">
+            <div class="service-card-header">
+              <h4>{{ s.name }}</h4>
+              <span class="contact-badge"> Call</span>
+            </div>
+            <p>{{ s.description }}</p>
+            <div class="service-meta">
+              <span><strong>Eligible:</strong> {{ s.eligibility }}</span>
+              <span><strong>Call:</strong> {{ s.contact_info }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Clinics list inside bubble -->
+        <div class="rich-content clinics-list" *ngIf="msg.type === 'clinics'">
+          <div class="clinic-card" *ngFor="let c of msg.data">
+            <div class="clinic-card-header">
+              <h4>📍 {{ c.name }}</h4>
+            </div>
+            <p class="clinic-address">{{ c.address }}</p>
+            <div class="clinic-meta">
+              <span>City: <strong>{{ c.city }}</strong></span>
+              <span>Phone: <strong>{{ c.phone }}</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Insurance list inside bubble -->
+        <div class="rich-content insurance-list" *ngIf="msg.type === 'insurance'">
+          <div class="insurance-card" *ngFor="let ins of msg.data">
+            <div class="insurance-header">
+              <h4>💳 {{ ins.provider_name }}</h4>
+              <span class="plan-badge">{{ ins.plan_name }}</span>
+            </div>
+            <p class="insurance-details">{{ ins.coverage_details }}</p>
+          </div>
+        </div>
+
+        <!-- 4. Jobs list inside bubble -->
+        <div class="rich-content jobs-list" *ngIf="msg.type === 'jobs'">
+          <div class="job-card" *ngFor="let j of msg.data">
+            <div class="job-card-header">
+              <h4>{{ j.title }}</h4>
+              <span class="dept-tag">{{ j.department }}</span>
+            </div>
+            <p>{{ j.description }}</p>
+            <div class="job-meta">
+              <span><strong>Requirements:</strong> {{ j.eligibility }}</span>
+            </div>
+            <a href="javascript:void(0)" class="apply-btn">Apply Now</a>
+          </div>
+        </div>
+
+        <!-- 5. Feedback Form inside bubble -->
+        <div class="rich-content feedback-form-container" *ngIf="msg.type === 'feedback_form'">
+          <form (submit)="submitFeedback()" class="chat-embedded-form">
+            <div class="form-group">
+              <label for="fb-name">Full Name *</label>
+              <input type="text" id="fb-name" name="name" [(ngModel)]="feedbackModel.name" placeholder="John Doe"
+                required />
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="fb-email">Email *</label>
+                <input type="email" id="fb-email" name="email" [(ngModel)]="feedbackModel.email"
+                  placeholder="john@example.com" required />
+              </div>
+              <div class="form-group">
+                <label for="fb-phone">Phone</label>
+                <input type="tel" id="fb-phone" name="phone" [(ngModel)]="feedbackModel.phone"
+                  placeholder="+91 98765 43210" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="fb-msg">Your Feedback *</label>
+              <textarea id="fb-msg" name="feedback" [(ngModel)]="feedbackModel.feedback" rows="3"
+                placeholder="Tell us how we did..." required></textarea>
+            </div>
+            <button type="submit" class="btn-submit-feedback"
+              [disabled]="isLoading() || !feedbackModel.name || !feedbackModel.email || !feedbackModel.feedback">
+              Submit Feedback
+            </button>
+          </form>
+        </div>
+
+        <!-- 5.5. Contact/Callback Form inside bubble -->
+        <div class="rich-content contact-form-container" *ngIf="msg.type === 'contact_form'">
+          <form (submit)="submitContact()" class="chat-embedded-form">
+            <div class="form-group">
+              <label for="c-name">Full Name *</label>
+              <input type="text" id="c-name" name="name" [(ngModel)]="contactModel.name" placeholder="John Doe"
+                required />
+            </div>
+            <div class="form-group">
+              <label for="c-phone">Phone Number *</label>
+              <input type="tel" id="c-phone" name="phone" [(ngModel)]="contactModel.phone" placeholder="+91 98765 43210"
+                required />
+            </div>
+            <button type="submit" class="btn-submit-feedback"
+              [disabled]="isLoading() || !contactModel.name || !contactModel.phone">
+              Submit Details
+            </button>
+          </form>
+        </div>
+
+        <!-- 6. Medical Safety Disclaimer inside bubble -->
+        <div class="rich-content disclaimer-banner" *ngIf="msg.type === 'disclaimer'">
+          <div class="disclaimer-badge">⚠️ CRITICAL SAFETY NOTICE</div>
+          <div class="disclaimer-content" [innerHTML]="msg.text"></div>
+        </div>
+
+        <!-- 7. Welcome Options Menu inside bubble -->
+        <div class="rich-content welcome-options-container" *ngIf="msg.type === 'welcome_options'">
+          <div class="welcome-buttons-list">
+            <button class="welcome-btn-outline" (click)="triggerFlow('services')">Get details about our
+              services</button>
+            <button class="welcome-btn-outline" (click)="triggerFlow('clinics')">Find a Clinic</button>
+            <button class="welcome-btn-outline" (click)="triggerFlow('feedback')">Give feedback about our
+              services</button>
+            <button class="welcome-btn-outline" (click)="triggerFlow('jobs')">Apply for a Job</button>
+            <button class="welcome-btn-outline" (click)="triggerFlow('insurance')">Find out if my insurance policy is
+              accepted</button>
+          </div>
+        </div>
+
+        <!-- 8. Services selection buttons inside bubble -->
+        <div class="rich-content services-select-container" *ngIf="msg.type === 'services_select'">
+          <div style="font-size: 0.95rem; font-weight: 500; color: #000000; margin-bottom: 0.5rem; text-align: left;">
+            Select a service.</div>
+          <div class="services-select-grid">
+            <button *ngFor="let s of msg.data; let idx = index" class="services-select-btn"
+              [class.full-width]="idx === 0 || idx > 2" (click)="selectService(s)">
+              {{ s.name }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Typing / loading indicator -->
+    <div class="message-wrapper bot-msg" *ngIf="isLoading()">
+      <div class="msg-bubble typing-bubble">
+        <div class="typing-loader">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions Panel -->
+  <div class="quick-actions-panel" *ngIf="!isLoading()">
+    <div class="quick-actions-header" style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="quick-title">Quick Actions</span>
+      <!-- Always show collapse toggle -->
+      <button class="btn-icon" (click)="toggleQuickActions()" aria-label="Toggle Quick Actions">
+        {{ collapseQuickActions() ? '▲' : '▼' }}
+      </button>
+    </div>
+    <!-- Buttons grid: show when not collapsed -->
+    <div *ngIf="!collapseQuickActions()" class="quick-buttons-grid">
+      <button class="quick-action-btn" *ngFor="let qa of quickActions" (click)="triggerFlow(qa.action)">
+        {{ qa.label }}
+      </button>
+    </div>
+    <!-- Clinic location quick choices (only when in clinics flow) -->
+    <div *ngIf="currentFlow() === 'clinics' && clinicCities().length > 0"
+      style="margin-top: 0.6rem; border-top: 1px dashed rgba(255,255,255,0.08); padding-top: 0.6rem;">
+      <span class="quick-title">Select Clinic Location</span>
+      <div class="quick-buttons-grid">
+        <button class="quick-action-btn" *ngFor="let city of clinicCities()" (click)="searchClinics(city)">📍 {{ city
+          }}</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Footer Controls based on active Flow -->
+  <div class="chat-footer">
+    <!-- Clinic search active -->
+    <div class="footer-input-row" *ngIf="currentFlow() === 'clinics'">
+      <input type="text" [(ngModel)]="clinicCityInput" (keydown)="handleInputKeydown($event)"
+        placeholder="Search city (e.g. New Delhi)..." />
+      <button class="btn-send" (click)="searchClinics(clinicCityInput())"
+        [disabled]="!clinicCityInput().trim()">🔍</button>
+    </div>
+
+    <!-- Insurance search active -->
+    <div class="footer-input-row" *ngIf="currentFlow() === 'insurance'">
+      <input type="text" [(ngModel)]="insuranceQueryInput" (keydown)="handleInputKeydown($event)"
+        placeholder="Search insurance plan/provider..." />
+      <button class="btn-send" (click)="searchInsurance(insuranceQueryInput())"
+        [disabled]="!insuranceQueryInput().trim()">🔍</button>
+    </div>
+
+    <!-- General Chat FAQ input active -->
+    <div class="footer-input-row" *ngIf="currentFlow() !== 'clinics' && currentFlow() !== 'insurance'">
+      <input type="text" [(ngModel)]="userInput" (keydown)="handleInputKeydown($event)"
+        placeholder="Type a message or ask FAQ..." />
+      <button class="btn-send" (click)="sendCustomQuestion()" [disabled]="!userInput().trim()">➤</button>
+    </div>
+  </div>
+</div>
