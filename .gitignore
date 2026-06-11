@@ -1,11 +1,5 @@
-__pycache__/
-*.pyc
-*.db
-*.log
+<<<<<<< HEAD
 
-node_modules/
-dist/
-.angular/
+=======
 
-.env
-venv/
+>>>>>>> 1478cec96063f80c38483e737d87c55e7b363659
